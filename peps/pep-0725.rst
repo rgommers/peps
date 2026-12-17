@@ -682,6 +682,8 @@ and whose value is a table of external dependency specifiers. For each
 - The external dependency specifiers in that group MUST be added to `Core
   Metadata`_ as a ``Requires-External-Dep`` field (one per inline table, if the
   value is an array), with the corresponding ``extra == '<name>'`` environment marker.
+  If a specifier already has a marker, the two conditions MUST be combined so
+  that both must be true.
 
 ``dependency-groups``
 '''''''''''''''''''''
@@ -889,6 +891,7 @@ A synthetic example for completeness
 
     [external.dependencies]
     "pkg:generic/git" = "*"
+    "pkg:generic/libffi" = { version = ">=3", marker = "sys_platform == 'linux'" }
 
     [external.optional-dependencies.gh]
     "pkg:generic/gh" = [
@@ -896,16 +899,33 @@ A synthetic example for completeness
       { version = ">=2", marker = "platform_system != 'Windows'"}
     ]
 
+    [external.optional-dependencies.image]
+    "pkg:generic/libpng" = ">=1.6"
+    "pkg:github/example-org/libfoo" = { marker = "sys_platform == 'linux' or sys_platform == 'darwin'" }
+
+    [external.dependency-groups.test]
+    "pkg:generic/valgrind" = { marker = "sys_platform == 'linux'" }
+
 
 ``PKG-INFO`` / ``METADATA`` content:
 
 .. code::
 
   Requires-External-Dep: pkg:generic/git
+  Requires-External-Dep: pkg:generic/libffi (>=3); sys_platform == 'linux'
   Provides-External-Extra: gh
   Requires-External-Dep: pkg:generic/gh; platform_system=='Windows' and extra=='gh'
   Requires-External-Dep: pkg:generic/gh (>=2); platform_system!='Windows' and extra=='gh'
+  Provides-External-Extra: image
+  Requires-External-Dep: pkg:generic/libpng (>=1.6); extra == 'image'
+  Requires-External-Dep: pkg:github/example-org/libfoo; (sys_platform == 'linux' or sys_platform == 'darwin') and extra == 'image'
 
+The two entries for ``gh`` demonstrate how an array produces separate metadata
+fields. The ``libfoo`` marker is grouped before combining it with the extra
+marker, so selecting the extra is required on both Linux and macOS. Without
+the parentheses, ``and`` would bind more tightly than ``or``: the dependency
+would then apply on Linux even when the ``image`` extra was not selected.
+Build and host requirements and dependency groups do not appear in Core Metadata.
 
 Backwards Compatibility
 =======================
